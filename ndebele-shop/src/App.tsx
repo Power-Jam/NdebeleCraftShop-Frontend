@@ -20,6 +20,8 @@ function App() {
   const [commissionProduct, setCommissionProduct] = useState<Product | null>(null)
   const [orderError, setOrderError] = useState('')
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
+  const [commissionError, setCommissionError] = useState('')
+  const [isSubmittingCommission, setIsSubmittingCommission] = useState(false)
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null)
   const [productId, setProductId] = useState<number | null>(() => {
     const match = window.location.pathname.match(/^\/products\/(\d+)\/?$/)
@@ -78,11 +80,37 @@ function App() {
     }
     setView('cart')
   }
-  const submitCommission = (event: FormEvent<HTMLFormElement>) => {
+  const submitCommission = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!commissionProduct) return
-    const requestedQuantity = Number(new FormData(event.currentTarget).get('quantity'))
+    const form = new FormData(event.currentTarget)
+    const requestedQuantity = Number(form.get('quantity'))
     if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1) return
+
+    const commissionOrder = {
+      name: String(form.get('name') ?? '').trim(),
+      email: String(form.get('email') ?? '').trim(),
+      reason: String(form.get('reason') ?? '').trim(),
+      product_id: commissionProduct.id,
+      quantity: requestedQuantity,
+    }
+
+    try {
+      setIsSubmittingCommission(true)
+      setCommissionError('')
+      const response = await fetch(`${API_BASE}/ceremonial-orders/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(commissionOrder),
+      })
+      if (!response.ok) {
+        const details = await response.json().catch(() => null)
+        const message = Array.isArray(details?.detail)
+          ? details.detail.map((issue: { msg?: string }) => issue.msg).filter(Boolean).join(' ')
+          : typeof details?.detail === 'string' ? details.detail : `Commission request could not be created (HTTP ${response.status}).`
+        throw new Error(message)
+      }
+
     setCart((current) => current.some((line) => line.product.id === commissionProduct.id)
       ? current.map((line) => line.product.id === commissionProduct.id ? { ...line, quantity: requestedQuantity } : line)
       : [...current, { product: commissionProduct, quantity: requestedQuantity }])
@@ -92,6 +120,11 @@ function App() {
     }
     setView('cart')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (err) {
+      setCommissionError((err as Error).message || 'Could not connect to the ceremonial orders service. Please try again.')
+    } finally {
+      setIsSubmittingCommission(false)
+    }
   }
   const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -195,7 +228,7 @@ function App() {
       </section>}
       {view === 'checkout' && <section className="flow-section"><button className="text-back" onClick={() => setView('cart')}>← Back to cart</button><span className="eyebrow">ALMOST THERE</span><h1>Delivery details</h1><form className="checkout-form" onSubmit={submitOrder}><label>Full name<input name="name" required maxLength={200} autoComplete="name"/></label><label>Email address<input name="email" required type="email" maxLength={254} autoComplete="email"/></label><label>Street address<input name="address_line1" required maxLength={200} autoComplete="address-line1"/></label><label>Address line 2 (optional)<input name="address_line2" maxLength={200} autoComplete="address-line2"/></label><label>Suburb (optional)<input name="suburb" maxLength={100}/></label><div className="form-row"><label>City<input name="city" required maxLength={100} autoComplete="address-level2"/></label><label>Province<select name="province" required defaultValue=""><option value="" disabled>Select a province</option>{SOUTH_AFRICAN_PROVINCES.map((province) => <option key={province} value={province}>{province}</option>)}</select></label></div><label>Postal code<input name="postal_code" required pattern="[0-9]{4}" inputMode="numeric" autoComplete="postal-code" title="Enter a 4-digit South African postal code"/></label><div className="checkout-total"><span>Total</span><strong>{cart.filter((line) => !line.product.isCeremonialItem).reduce((sum, line) => sum + (Number(String(line.product.price).replace(/[^\d.,]/g, '').replace(',', '.')) || 0) * line.quantity, 0).toLocaleString('en-ZA', { style: 'currency', currency: 'ZAR' })}</strong></div><p className="checkout-note">Your details and purchasable items will be sent to the shop to create this order.</p>{orderError && <p className="status-text error-text" role="alert">{orderError}</p>}<button className="primary-action" type="submit" disabled={isSubmittingOrder}>{isSubmittingOrder ? 'Submitting order…' : 'Submit order'}</button></form></section>}
       {view === 'success' && <section className="flow-section success-state"><span className="success-mark">✓</span><span className="eyebrow">THANK YOU</span><h1>Order created successfully.</h1><p>{createdOrderId !== null ? `Your order number is ${createdOrderId}.` : 'Your order has been received by the shop.'}</p><button className="primary-action" onClick={returnToProducts}>Back to the shop</button></section>}
-      {view === 'commission' && <section className="flow-section"><button className="text-back" onClick={() => setView('shop')}>← Back</button><span className="eyebrow">MADE JUST FOR YOU</span><h1>Commission request</h1><p className="flow-intro">{commissionProduct ? `Tell us what you have in mind for “${commissionProduct.name}”.` : 'Tell us about the piece you would like made.'}</p><form className="checkout-form" onSubmit={submitCommission}><label>Your name<input required autoComplete="name"/></label><label>Email address<input required type="email" autoComplete="email"/></label><label>Quantity requested<input name="quantity" type="number" min="1" step="1" defaultValue="1" required/></label><label>What is your reason for getting a ceremonial item?<textarea required rows={5}/></label><button className="primary-action" type="submit">Send request</button></form></section>}
+      {view === 'commission' && <section className="flow-section"><button className="text-back" onClick={() => setView('shop')}>← Back</button><span className="eyebrow">MADE JUST FOR YOU</span><h1>Commission request</h1><p className="flow-intro">{commissionProduct ? `Tell us what you have in mind for “${commissionProduct.name}”.` : 'Tell us about the piece you would like made.'}</p><form className="checkout-form" onSubmit={submitCommission}><label>Your name<input name="name" required maxLength={200} autoComplete="name"/></label><label>Email address<input name="email" required type="email" maxLength={254} autoComplete="email"/></label><label>Quantity requested<input name="quantity" type="number" min="1" step="1" defaultValue="1" required/></label><label>What is your reason for getting a ceremonial item?<textarea name="reason" required maxLength={4000} rows={5}/></label>{commissionError && <p className="status-text error-text" role="alert">{commissionError}</p>}<button className="primary-action" type="submit" disabled={isSubmittingCommission}>{isSubmittingCommission ? 'Sending request…' : 'Send request'}</button></form></section>}
     </main>
     <Footer onSelectCategory={handleFooterCategorySelect}/>
   </div>
