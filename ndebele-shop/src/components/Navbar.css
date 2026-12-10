@@ -141,6 +141,12 @@
   font-weight: 600;
 }
 
+.top-bar { min-height: 72px; }
+.brand { font-family: 'Quicksand', sans-serif; font-weight: 600; }
+.category-nav { padding-top: .65rem; padding-bottom: .65rem; }
+.category-link { font-family: 'Quicksand', sans-serif; }
+.cart-btn:focus-visible,.category-link:focus-visible,.brand:focus-visible { outline: 2px solid var(--gold-accent); outline-offset: 3px; }
+
 @media (max-width: 768px) {
   .top-bar {
     flex-wrap: wrap;

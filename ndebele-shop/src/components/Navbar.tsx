@@ -75,7 +75,7 @@ export function Navbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder=""
-            aria-label="Produkte suchen"
+            aria-label="Search products"
           />
         </form>
 
@@ -103,7 +103,7 @@ export function Navbar({
         </button>
       </header>
 
-      <nav className="category-nav" aria-label="Kategorien">
+      <nav className="category-nav" aria-label="Categories">
         <ul>
           {CATEGORIES.map((category) => {
             const isActive = activeCategory === category
