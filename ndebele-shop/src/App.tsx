@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Navbar, type Category } from './components/Navbar'
+import { Navbar } from './components/Navbar'
+import type { Category } from './types/category'
 import { Footer } from './components/Footer'
-import { API_BASE, type Product } from './types/product'
+import type { Product } from './types/product'
+import { createCeremonialOrder, createOrder, getCategories, getProducts, productImageUrl } from './services/api'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import './App.css'
 
-export { API_BASE, type Product } from './types/product'
+export type { Product } from './types/product'
 type CartLine = { product: Product; quantity: number }
 const SOUTH_AFRICAN_PROVINCES = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'] as const
 
 function App() {
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [categoriesError, setCategoriesError] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -39,6 +43,25 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    getCategories(controller.signal)
+      .then((data) => {
+        if (!Array.isArray(data) || data.some((category) => typeof category !== 'string')) {
+          throw new Error('The categories endpoint returned an invalid response.')
+        }
+        const uniqueCategories = [...new Set(data.map((category) => category.trim()).filter(Boolean))]
+        setCategories(uniqueCategories)
+        setCategoriesError('')
+      })
+      .catch((err) => {
+        if ((err as Error).name !== 'AbortError') {
+          setCategoriesError('Categories could not be loaded. Please check the API connection.')
+        }
+      })
+    return () => controller.abort()
+  }, [])
+
   const openProduct = (id: number) => {
     window.history.pushState({}, '', `/products/${id}`)
     setProductId(id)
@@ -57,9 +80,7 @@ function App() {
       try {
         setLoading(true)
         setError(null)
-        const response = await fetch(`${API_BASE}/products`, { signal: controller.signal })
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        setProducts(await response.json())
+        setProducts(await getProducts(controller.signal))
       } catch (err) {
         if ((err as Error).name !== 'AbortError') setError('Products could not be loaded. Please check the API connection.')
       } finally { setLoading(false) }
@@ -98,18 +119,7 @@ function App() {
     try {
       setIsSubmittingCommission(true)
       setCommissionError('')
-      const response = await fetch(`${API_BASE}/ceremonial-orders/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(commissionOrder),
-      })
-      if (!response.ok) {
-        const details = await response.json().catch(() => null)
-        const message = Array.isArray(details?.detail)
-          ? details.detail.map((issue: { msg?: string }) => issue.msg).filter(Boolean).join(' ')
-          : typeof details?.detail === 'string' ? details.detail : `Commission request could not be created (HTTP ${response.status}).`
-        throw new Error(message)
-      }
+      await createCeremonialOrder(commissionOrder)
 
     setCart((current) => current.some((line) => line.product.id === commissionProduct.id)
       ? current.map((line) => line.product.id === commissionProduct.id ? { ...line, quantity: requestedQuantity } : line)
@@ -151,19 +161,7 @@ function App() {
     try {
       setIsSubmittingOrder(true)
       setOrderError('')
-      const response = await fetch(`${API_BASE}/orders/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(order),
-      })
-      if (!response.ok) {
-        const details = await response.json().catch(() => null)
-        const message = Array.isArray(details?.detail)
-          ? details.detail.map((issue: { msg?: string }) => issue.msg).filter(Boolean).join(' ')
-          : typeof details?.detail === 'string' ? details.detail : `Order could not be created (HTTP ${response.status}).`
-        throw new Error(message)
-      }
-      const createdOrder: { id?: number } = await response.json()
+      const createdOrder = await createOrder(order)
       setCreatedOrderId(createdOrder.id ?? null)
       setCart((current) => current.filter((line) => line.product.isCeremonialItem))
       setView('success')
@@ -193,10 +191,10 @@ function App() {
     return Number.isFinite(amount) ? `R ${new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2 }).format(amount * quantity)}` : price
   }
 
-  if (productId !== null && view === 'shop') return <ProductDetailPage productId={productId} cartCount={cartCount} onAddToCart={addToCart} onOpenCommission={(product) => { setCommissionProduct(product); setView('commission') }} onNavigateHome={returnToProducts} onCartClick={() => setView('cart')} />
+  if (productId !== null && view === 'shop') return <ProductDetailPage categories={categories} productId={productId} cartCount={cartCount} onAddToCart={addToCart} onOpenCommission={(product) => { setCommissionProduct(product); setView('commission') }} onNavigateHome={returnToProducts} onSelectCategory={(category) => { setActiveCategory(category); returnToProducts() }} onSearchSubmit={(query) => { setSearchQuery(query); setActiveCategory(null); returnToProducts() }} onCartClick={() => setView('cart')} />
 
   return <div className="page">
-    <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} activeCategory={activeCategory} onSelectCategory={(category) => { setActiveCategory(category); setView('shop') }} cartCount={cartCount} onCartClick={() => setView('cart')} onBrandClick={returnToProducts} />
+    <Navbar categories={categories} searchQuery={searchQuery} onSearchChange={setSearchQuery} activeCategory={activeCategory} onSelectCategory={(category) => { setActiveCategory(category); setView('shop') }} cartCount={cartCount} onCartClick={() => setView('cart')} onBrandClick={returnToProducts} />
     <main className="main-content">
       {view === 'shop' && <>
         {!searchQuery.trim() && !activeCategory && <section className="hero">
@@ -205,10 +203,11 @@ function App() {
         </section>}
         <section className="products-section" aria-labelledby="products-heading">
           <div className="section-heading"><div><span className="eyebrow">OUR COLLECTION</span><h2 id="products-heading" className="products-title">{activeCategory ?? (searchQuery ? 'Search results' : 'One-of-a-kind finds')}</h2></div><span className="result-count">{filteredProducts.length} products</span></div>
+          {categoriesError && <p className="status-text error-text" role="alert">{categoriesError}</p>}
           {loading && <p className="status-text">Loading products…</p>}{error && <p className="status-text error-text">{error}</p>}
           {!loading && !error && filteredProducts.length === 0 && <p className="status-text">No matching products found.</p>}
           {!loading && !error && filteredProducts.length > 0 && <div className="products-grid">{filteredProducts.map((product) => <article key={product.id} className="product-card" role="link" tabIndex={0} onClick={() => openProduct(product.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProduct(product.id) } }} aria-label={`${product.name} – Open product details`}>
-            <div className="product-image-wrap"><img src={`${API_BASE}/products/${product.id}/image`} alt={product.name} className="product-image" loading="lazy" onError={(e) => { if (product.image && e.currentTarget.src !== product.image) e.currentTarget.src = product.image }} />{product.isMadeToOrder && <span className="made-badge">Made to order</span>}<span className="card-arrow" aria-hidden="true">↗</span></div>
+            <div className="product-image-wrap"><img src={productImageUrl(product.id)} alt={product.name} className="product-image" loading="lazy" onError={(e) => { if (product.image && e.currentTarget.src !== product.image) e.currentTarget.src = product.image }} />{product.isMadeToOrder && <span className="made-badge">Made to order</span>}<span className="card-arrow" aria-hidden="true">↗</span></div>
             <div className="product-card-meta"><div><span className="product-category">{product.category}</span><h3 className="product-name">{product.name}</h3></div><strong className="product-price">{formatPrice(product.price)}</strong></div><span className="maker-label">Handmade by {product.maker}</span>
           </article>)}</div>}
         </section>
@@ -219,9 +218,9 @@ function App() {
         {cart.length === 0 ? <div className="empty-state"><p>Your shopping cart is empty.</p><button className="primary-action" onClick={returnToProducts}>Explore products</button></div> : <div className="cart-layout">
           <div className="cart-lines">
             {cart.some((line) => !line.product.isCeremonialItem) && <h2 className="cart-group-title">Ready to purchase</h2>}
-            {cart.filter((line) => !line.product.isCeremonialItem).map(({ product, quantity }) => <article className="cart-line" key={product.id}><img src={`${API_BASE}/products/${product.id}/image`} alt=""/><div className="cart-line-info"><strong>{product.name}</strong><span>{formatPrice(product.price)}</span><button className="remove-link" onClick={() => removeLine(product.id)}>Remove</button></div><label className="quantity-control">Quantity <input aria-label={`Quantity for ${product.name}`} type="number" min="1" max={product.stock || 99} value={quantity} onChange={(e) => changeQuantity(product.id, Number(e.target.value))}/></label><strong>{formatPrice(product.price, quantity)}</strong></article>)}
-            {cart.some((line) => line.product.isCeremonialItem) && <><hr className="cart-group-divider"/><h2 className="cart-group-title pending-title">Thank you for your request</h2><p className="pending-intro">We'll come back to you, as soon as soon as possible. You will receive an E-Mail.</p></>}
-            {cart.filter((line) => line.product.isCeremonialItem).map(({ product, quantity }) => <article className="cart-line cart-line-ceremonial" key={product.id}><img src={`${API_BASE}/products/${product.id}/image`} alt=""/><div className="cart-line-info"><strong>{product.name}</strong><span>{formatPrice(product.price)}</span><span className="ceremonial-note">Ceremonial item · elder approval required</span><button className="remove-link" onClick={() => removeLine(product.id)}>Remove</button></div><label className="quantity-control">Quantity <input aria-label={`Quantity for ${product.name}`} type="number" min="1" max={product.stock || 99} value={quantity} disabled onChange={(e) => changeQuantity(product.id, Number(e.target.value))}/></label><strong>{formatPrice(product.price, quantity)}</strong></article>)}
+            {cart.filter((line) => !line.product.isCeremonialItem).map(({ product, quantity }) => <article className="cart-line" key={product.id}><img src={productImageUrl(product.id)} alt=""/><div className="cart-line-info"><strong>{product.name}</strong><span>{formatPrice(product.price)}</span><button className="remove-link" onClick={() => removeLine(product.id)}>Remove</button></div><label className="quantity-control">Quantity <input aria-label={`Quantity for ${product.name}`} type="number" min="1" max={product.stock || 99} value={quantity} onChange={(e) => changeQuantity(product.id, Number(e.target.value))}/></label><strong>{formatPrice(product.price, quantity)}</strong></article>)}
+            {cart.some((line) => line.product.isCeremonialItem) && <><hr className="cart-group-divider"/><h2 className="cart-group-title pending-title">Thank you for your request</h2><p className="pending-intro">We'll get back to you as soon as possible by email.</p></>}
+            {cart.filter((line) => line.product.isCeremonialItem).map(({ product, quantity }) => <article className="cart-line cart-line-ceremonial" key={product.id}><img src={productImageUrl(product.id)} alt=""/><div className="cart-line-info"><strong>{product.name}</strong><span>{formatPrice(product.price)}</span><span className="ceremonial-note">Ceremonial item · elder approval required</span><button className="remove-link" onClick={() => removeLine(product.id)}>Remove</button></div><label className="quantity-control">Quantity <input aria-label={`Quantity for ${product.name}`} type="number" min="1" max={product.stock || 99} value={quantity} disabled onChange={(e) => changeQuantity(product.id, Number(e.target.value))}/></label><strong>{formatPrice(product.price, quantity)}</strong></article>)}
           </div>
           <aside className="order-summary"><h2>Order summary</h2><p><span>Subtotal</span><strong>{cart.filter((line) => !line.product.isCeremonialItem).reduce((sum, line) => sum + (Number(String(line.product.price).replace(/[^\d.,]/g, '').replace(',', '.')) || 0) * line.quantity, 0).toLocaleString('en-ZA', { style: 'currency', currency: 'ZAR' })}</strong></p><small>Shipping costs will be confirmed in the next step.</small>{cart.some((line) => !line.product.isCeremonialItem) ? <button className="primary-action" onClick={() => setView('checkout')}>Proceed to checkout</button> : <small>Your commission request will be reviewed before payment.</small>}</aside>
         </div>}
@@ -230,7 +229,7 @@ function App() {
       {view === 'success' && <section className="flow-section success-state"><span className="success-mark">✓</span><span className="eyebrow">THANK YOU</span><h1>Order created successfully.</h1><p>{createdOrderId !== null ? `Your order number is ${createdOrderId}.` : 'Your order has been received by the shop.'}</p><button className="primary-action" onClick={returnToProducts}>Back to the shop</button></section>}
       {view === 'commission' && <section className="flow-section"><button className="text-back" onClick={() => setView('shop')}>← Back</button><span className="eyebrow">MADE JUST FOR YOU</span><h1>Commission request</h1><p className="flow-intro">{commissionProduct ? `Tell us what you have in mind for “${commissionProduct.name}”.` : 'Tell us about the piece you would like made.'}</p><form className="checkout-form" onSubmit={submitCommission}><label>Your name<input name="name" required maxLength={200} autoComplete="name"/></label><label>Email address<input name="email" required type="email" maxLength={254} autoComplete="email"/></label><label>Quantity requested<input name="quantity" type="number" min="1" step="1" defaultValue="1" required/></label><label>What is your reason for getting a ceremonial item?<textarea name="reason" required maxLength={4000} rows={5}/></label>{commissionError && <p className="status-text error-text" role="alert">{commissionError}</p>}<button className="primary-action" type="submit" disabled={isSubmittingCommission}>{isSubmittingCommission ? 'Sending request…' : 'Send request'}</button></form></section>}
     </main>
-    <Footer onSelectCategory={handleFooterCategorySelect}/>
+    <Footer categories={categories} onSelectCategory={handleFooterCategorySelect}/>
   </div>
 }
 export default App
