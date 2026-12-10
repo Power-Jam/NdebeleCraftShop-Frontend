@@ -1,12 +1,13 @@
 // src/components/Footer.tsx
 import './Footer.css'
-import { CATEGORIES, type Category } from './Navbar'
+import type { Category } from '../types/category'
 
 interface FooterProps {
-  onSelectCategory?: (category: Category) => void
+  categories: Category[]
+  onSelectCategory: (category: Category) => void
 }
 
-export function Footer({ onSelectCategory }: FooterProps) {
+export function Footer({ categories, onSelectCategory }: FooterProps) {
   const currentYear = new Date().getFullYear()
 
   return (
@@ -22,19 +23,15 @@ export function Footer({ onSelectCategory }: FooterProps) {
         <div className="footer-col">
           <h3 className="footer-heading">Categories</h3>
           <ul className="footer-links">
-            {CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <li key={category}>
-                {onSelectCategory ? (
-                  <button
-                    type="button"
-                    className="footer-link-btn"
-                    onClick={() => onSelectCategory(category)}
-                  >
-                    {category}
-                  </button>
-                ) : (
-                  <a href="#products-heading">{category}</a>
-                )}
+                <button
+                  type="button"
+                  className="footer-link-btn"
+                  onClick={() => onSelectCategory(category)}
+                >
+                  {category}
+                </button>
               </li>
             ))}
           </ul>
