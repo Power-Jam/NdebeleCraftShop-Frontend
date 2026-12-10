@@ -1,121 +1,143 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Navbar, type Category } from './components/Navbar'
+import { Footer } from './components/Footer'
 import './App.css'
 
-const CATEGORIES = [
-  'Traditional Dress',
-  'Beadwork',
-  'Painted Art & Decor',
-  'Textiles',
-  'Souvenirs',
-  'Services',
-] as const
+const API_BASE_URL = 'http://192.168.98.230:8000/api'
 
-type Category = (typeof CATEGORIES)[number]
+interface Product {
+  id: number
+  name: string
+  price: string
+  image: string
+  stock: number
+  reorderThreshold: number
+  category: string
+  maker: string
+  description: string
+}
 
 function App() {
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<Category | null>(null)
   const [cartCount] = useState(0)
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Hier kannst du später deine Suchlogik anbinden
-    console.log('Suche nach:', searchQuery)
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadProducts() {
+      try {
+        setLoading(true)
+        setError(null)
+
+        const response = await fetch(`${API_BASE_URL}/products`, {
+          signal: controller.signal,
+        })
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const data: Product[] = await response.json()
+        setProducts(data)
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setError('Produkte konnten nicht geladen werden.')
+        }
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadProducts()
+    return () => controller.abort()
+  }, [])
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesCategory = activeCategory
+        ? product.category.toLowerCase() === activeCategory.toLowerCase()
+        : true
+
+      const q = searchQuery.trim().toLowerCase()
+      const matchesSearch = q
+        ? product.name.toLowerCase().includes(q) ||
+          product.description.toLowerCase().includes(q) ||
+          product.maker.toLowerCase().includes(q)
+        : true
+
+      return matchesCategory && matchesSearch
+    })
+  }, [products, activeCategory, searchQuery])
+
+  const handleFooterCategorySelect = (category: Category) => {
+    setActiveCategory(category)
+    document
+      .getElementById('products-heading')
+      ?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
     <div className="page">
-      <header className="top-bar">
-        <a
-          href="#top"
-          className="brand"
-          onClick={(e) => {
-            e.preventDefault()
-            setActiveCategory(null)
-            setSearchQuery('')
-          }}
-        >
-          SA Webshop
-        </a>
+      <Navbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
+        cartCount={cartCount}
+      />
 
-        <form className="search-box" onSubmit={handleSearchSubmit} role="search">
-          <svg
-            className="search-icon"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="search"
-            className="search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder=""
-            aria-label="Produkte suchen"
+      <main className="main-content">
+        <section className="hero">
+          <img
+            src="/hero-banner.jpg"
+            alt="Südafrikanische traditionelle Kleidung und Kunst"
+            className="hero-image"
           />
-        </form>
+        </section>
 
-        <button
-          type="button"
-          className="cart-btn"
-          aria-label={`Shopping cart (${cartCount} items)`}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="26"
-            height="26"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="9" cy="21" r="1.5" />
-            <circle cx="20" cy="21" r="1.5" />
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-          </svg>
-          {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-        </button>
-      </header>
+        <section className="products-section" aria-labelledby="products-heading">
+          <h2 id="products-heading" className="products-title">
+            {activeCategory ?? 'Products'}
+          </h2>
 
-      <nav className="category-nav" aria-label="Kategorien">
-        <ul>
-          {CATEGORIES.map((category) => {
-            const isActive = activeCategory === category
-            return (
-              <li key={category}>
-                <button
-                  type="button"
-                  className={`category-link ${isActive ? 'is-active' : ''}`}
-                  onClick={() =>
-                    setActiveCategory(isActive ? null : category)
-                  }
-                >
-                  {category}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
+          {loading && <p className="status-text">Produkte werden geladen…</p>}
+          {error && <p className="status-text error-text">{error}</p>}
 
-      <main className="hero">
-        {/* Lege dein Bannerbild als public/hero-banner.jpg ab oder passe den Pfad an */}
-        <img
-          src="/hero-banner.jpg"
-          alt="Südafrikanische traditionelle Kleidung und Kunst"
-          className="hero-image"
-        />
+          {!loading && !error && filteredProducts.length === 0 && (
+            <p className="status-text">Keine passenden Produkte gefunden.</p>
+          )}
+
+          {!loading && !error && filteredProducts.length > 0 && (
+            <div className="products-grid">
+              {filteredProducts.map((product) => (
+                <article key={product.id} className="product-card">
+                  <div className="product-image-wrap">
+                    <img
+                      src={`${API_BASE_URL}/products/${product.id}/image`}
+                      alt={product.name}
+                      className="product-image"
+                      loading="lazy"
+                      onError={(e) => {
+                        if (product.image && e.currentTarget.src !== product.image) {
+                          e.currentTarget.src = product.image
+                        }
+                      }}
+                    />
+                  </div>
+                  <h3 className="product-name">{product.name}</h3>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
+
+      <Footer onSelectCategory={handleFooterCategorySelect} />
     </div>
   )
 }
