@@ -1,58 +1,57 @@
 import { useEffect, useState } from 'react'
-import { Navbar, type Category } from '../components/Navbar'
+import { Navbar } from '../components/Navbar'
 import { Footer } from '../components/Footer'
-import { API_BASE, type Product } from '../types/product'
+import type { Category } from '../types/category'
+import type { Product } from '../types/product'
+import { getProduct, productImageUrl } from '../services/api'
 import './ProductDetailPage.css'
 
 interface ProductDetailPageProps {
+  categories: Category[]
   productId: number
   cartCount: number
   onAddToCart: (product: Product) => void
   onOpenCommission?: (product: Product) => void
   onNavigateHome: () => void
+  onSelectCategory: (category: Category | null) => void
+  onSearchSubmit: (query: string) => void
   onCartClick?: () => void
 }
 
 export function ProductDetailPage({
+  categories,
   cartCount,
   onAddToCart,
   onOpenCommission,
   productId,
   onNavigateHome,
+  onSelectCategory,
+  onSearchSubmit,
   onCartClick,
 }: ProductDetailPageProps) {
   const [product, setProduct] = useState<Product | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState<{ productId: number; message: string } | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<Category | null>(null)
   const [added, setAdded] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError('')
-    fetch(`${API_BASE}/products/${productId}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error()
-        return res.json()
-      })
-      .then((data: Product) => {
+    getProduct(productId, controller.signal)
+      .then((data) => {
         setProduct(data)
         setActiveCategory(data.category as Category)
       })
       .catch((err) => {
         if ((err as Error).name !== 'AbortError') {
-          setError('Could not load product details.')
+          setLoadError({ productId, message: 'Could not load product details.' })
         }
       })
-      .finally(() => setLoading(false))
-
     return () => controller.abort()
   }, [productId])
 
   const handleAdd = () => {
-    if (!product || product.stock <= 0) return
+    if (!product || (product.stock <= 0 && !product.isMadeToOrder)) return
     onAddToCart(product)
     setAdded(true)
     setTimeout(() => setAdded(false), 1500)
@@ -61,21 +60,22 @@ export function ProductDetailPage({
   return (
     <div className="page">
       <Navbar
+        categories={categories}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onSearchSubmit={onNavigateHome}
+        onSearchSubmit={() => onSearchSubmit(searchQuery)}
         activeCategory={activeCategory}
-        onSelectCategory={onNavigateHome}
+        onSelectCategory={onSelectCategory}
         cartCount={cartCount}
         onBrandClick={onNavigateHome}
         onCartClick={onCartClick}
       />
 
       <main className="detail-main">
-        {loading && <p>Loading product…</p>}
-        {error && <p className="error-text">{error}</p>}
+        {product?.id !== productId && loadError?.productId !== productId && <p>Loading product…</p>}
+        {loadError?.productId === productId && <p className="error-text">{loadError.message}</p>}
 
-        {!loading && !error && product && (
+        {product?.id === productId && (
           <>
             <nav className="breadcrumb" aria-label="Breadcrumb">
               <a href="/" onClick={(event) => { event.preventDefault(); onNavigateHome() }}>Home</a>
@@ -90,7 +90,7 @@ export function ProductDetailPage({
             <div className="detail-grid">
               <div className="detail-image-box">
                 <img
-                  src={`${API_BASE}/products/${product.id}/image`}
+                  src={productImageUrl(product.id)}
                   alt={product.name}
                   className="detail-image"
                 />
@@ -149,9 +149,7 @@ export function ProductDetailPage({
         )}
       </main>
 
-      <Footer
-        onSelectCategory={onNavigateHome}
-      />
+      <Footer categories={categories} onSelectCategory={onSelectCategory} />
     </div>
   )
 }

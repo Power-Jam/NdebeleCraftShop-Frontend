@@ -1,4 +1,4 @@
-export const API_BASE = 'http://192.168.98.230:8000/api'
+export { API_BASE } from '../config'
 
 export interface Product {
   id: number
