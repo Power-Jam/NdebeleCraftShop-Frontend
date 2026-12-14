@@ -5,12 +5,11 @@ import type { Category } from '../types/category'
 interface FooterProps {
   categories: Category[]
   onSelectCategory: (category: Category) => void
-  // Optionaler Callback, falls später ein Router (z. B. React Router / navigate) angebunden wird
   onSellClick?: () => void
 }
 
-// TODO: Zielpfad ergänzen, sobald die "Sell Your Own Products"-Seite fertig ist (z. B. '/sell' oder '/become-a-seller')
-const SELL_PAGE_HREF = '#sell-your-products'
+// URL of the AI dashboard page (routed in App.tsx)
+const AI_Dashboard_Page = '/dashboard'
 
 export function Footer({
   categories,
@@ -35,12 +34,12 @@ export function Footer({
             Authentic handicrafts, traditional clothing, beadwork, and textiles from South Africa.
           </p>
           <a
-            href={SELL_PAGE_HREF}
+            href={AI_Dashboard_Page}
             className="footer-sell-btn"
             onClick={handleSellClick}
-            aria-label="Sell Your Own Products"
+            aria-label="Selling Forecast"
           >
-            Sell Your Own Products
+            Selling Forecast
           </a>
         </div>
 

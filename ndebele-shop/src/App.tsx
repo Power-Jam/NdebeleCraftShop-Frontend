@@ -5,6 +5,7 @@ import { Footer } from './components/Footer'
 import type { Product } from './types/product'
 import { createCeremonialOrder, createOrder, getCategories, getProducts, productImageUrl } from './services/api'
 import { ProductDetailPage } from './pages/ProductDetailPage'
+import { AIDashboardPage } from './pages/AIDashboardPage'
 import './App.css'
 
 export type { Product } from './types/product'
@@ -191,6 +192,7 @@ function App() {
     return Number.isFinite(amount) ? `R ${new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2 }).format(amount * quantity)}` : price
   }
 
+  if (/^\/dashboard\/?$/.test(window.location.pathname)) return <AIDashboardPage />
   if (productId !== null && view === 'shop') return <ProductDetailPage categories={categories} productId={productId} cartCount={cartCount} onAddToCart={addToCart} onOpenCommission={(product) => { setCommissionProduct(product); setView('commission') }} onNavigateHome={returnToProducts} onSelectCategory={(category) => { setActiveCategory(category); returnToProducts() }} onSearchSubmit={(query) => { setSearchQuery(query); setActiveCategory(null); returnToProducts() }} onCartClick={() => setView('cart')} />
 
   return <div className="page">
