@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Navbar, type Category } from './components/Navbar'
 import { Footer } from './components/Footer'
+import InventoryDashboard from './InventoryDashboard'
 import './App.css'
 
 const API_BASE_URL = 'http://192.168.98.230:8000/api'
@@ -17,7 +18,7 @@ interface Product {
   description: string
 }
 
-function App() {
+function ShopHome() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -138,8 +139,15 @@ function App() {
       </main>
 
       <Footer onSelectCategory={handleFooterCategorySelect} />
+      <a className="inventory-entry-link" href="/inventory">Inventory dashboard</a>
     </div>
   )
+}
+
+function App() {
+  return window.location.pathname.replace(/\/$/, '') === '/inventory'
+    ? <InventoryDashboard />
+    : <ShopHome />
 }
 
 export default App

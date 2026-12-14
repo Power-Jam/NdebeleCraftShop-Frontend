@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --forest-dark: #18352A;
   --forest-mid: #2F6B45;
   --gold-accent: #F4C95D;
@@ -287,4 +287,67 @@ body {
   .products-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Inventory dashboard page */
+.inventory-page { position: relative; min-height: 100vh; background: var(--cream-warm); }
+.inventory-page .top-bar { min-height: 82px; padding: 0 30px; justify-content: flex-start; gap: 24px; }
+.inventory-page .brand { flex: 1; font-size: 0; }
+.inventory-page .brand::after { content: 'Inventory'; font-size: 20px; font-weight: 600; }
+.inventory-page .search-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(295px, 36vw); max-width: none; flex: none; }
+.inventory-page .search-input { height: 42px; background: var(--cream-light); }
+.inventory-page .search-icon { width: 28px; height: 28px; }
+.inventory-page .category-nav, .inventory-page .cart-btn { display: none; }
+.dashboard-actions { position: absolute; z-index: 2; right: 18px; top: 17px; display: flex; gap: 24px; align-items: center; color: var(--cream-light); }
+.dashboard-actions button { color: inherit; background: none; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.dashboard-actions svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-actions .round-action { width: 52px; height: 52px; border: 2px solid currentColor; border-radius: 50%; }
+.dashboard-actions .round-action svg { width: 30px; height: 30px; }
+.dashboard-home-link { color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
+.dashboard-home-link:hover { text-decoration: underline; }
+.inventory-dashboard { width: 100%; padding: 50px 14px 52px 36px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(32px, 6.3vw, 68px); row-gap: 30px; }
+.dashboard-section { min-width: 0; }
+.dashboard-section h2 { font-size: 20px; line-height: 1.25; font-weight: 600; margin: 0 0 7px; }
+.table-scroll { width: 100%; overflow-x: auto; }
+.dashboard-section table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 13px; }
+.dashboard-section th { font-size: 15px; line-height: 1.25; height: 23px; font-weight: 500; vertical-align: bottom; padding: 0 3px 3px; }
+.dashboard-section td { border: 1px solid #76736a; height: 42px; padding: 2px 5px; }
+.dashboard-section tbody { background: #faf8f1; }
+.inventory-table th:nth-child(1) { width: 10%; }
+.inventory-table th:nth-child(2) { width: 24%; }
+.inventory-table th:nth-child(3) { width: 11%; }
+.inventory-table th:nth-child(4) { width: 15%; }
+.inventory-table th:nth-child(5) { width: 11%; }
+.inventory-table th:nth-child(6) { width: 29%; }
+.order-table th:nth-child(1) { width: 10%; }
+.order-table th:nth-child(2) { width: 24%; }
+.order-table th:nth-child(3) { width: 9%; }
+.order-table th:nth-child(4) { width: 16%; }
+.order-table th:nth-child(5) { width: 18%; }
+.order-table th:nth-child(6) { width: 23%; }
+.dashboard-section .image-cell { padding: 0; width: 42px; }
+.image-cell img { display: block; width: 100%; height: 40px; object-fit: cover; }
+.dashboard-section .product-cell { color: #25483c; line-height: 1.2; }
+.inventory-table .stock-good { background: #9ce85a; }
+.inventory-table .stock-low { background: #f04e42; }
+.order-section { padding-left: 0; }
+.order-section h2 { margin-left: -3px; }
+.inventory-entry-link { position: fixed; right: 18px; bottom: 18px; z-index: 5; padding: 10px 14px; border-radius: 4px; background: var(--forest-dark); color: var(--cream-light); text-decoration: none; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.inventory-entry-link:hover { background: var(--forest-mid); }
+@media (max-width: 760px) {
+  .inventory-page .top-bar { min-height: 72px; padding: 0 16px; }
+  .inventory-page .brand::after { font-size: 17px; }
+  .inventory-page .search-box { left: 48%; width: 32vw; }
+  .dashboard-actions { right: 12px; top: 17px; gap: 10px; }
+  .dashboard-home-link { font-size: 12px; }
+  .dashboard-actions .round-action { height: 42px; width: 42px; }
+  .dashboard-actions svg { width: 28px; }
+  .inventory-dashboard { padding: 30px 18px; grid-template-columns: 1fr; gap: 28px; }
+  .dashboard-section table { min-width: 440px; }
+}
+@media (max-width: 460px) {
+  .inventory-page .top-bar { flex-wrap: nowrap; gap: 5px; }
+  .inventory-page .search-box { left: 43%; width: 30vw; }
+  .dashboard-actions { gap: 4px; right: 8px; }
+  .dashboard-actions .round-action { width: 34px; height: 34px; }
 }
