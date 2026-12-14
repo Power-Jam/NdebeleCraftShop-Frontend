@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import './AIDashboardPage.css'
 
 /* ------------------------------------------------------------------ */
 /*  Static data (taken from the analysis notebooks / Figma screens)   */
@@ -238,31 +239,23 @@ function ProductShareChart() {
 /*  UI pieces                                                         */
 /* ------------------------------------------------------------------ */
 
-type Tail = 'tr' | 'tl' | 'br' | 'bl'
+// tr/tl/br/bl = emoji above/below the cloud, r/l = emoji beside the cloud (saves height)
+type Tail = 'tr' | 'tl' | 'br' | 'bl' | 'r' | 'l'
 
 const CLOUD_PATH = 'M40,30 A30,30 0 0 1 90,15 A30,30 0 0 1 145,20 A28,28 0 0 1 185,50 A25,25 0 0 1 175,95 A30,30 0 0 1 125,110 A30,30 0 0 1 70,112 A28,28 0 0 1 25,95 A28,28 0 0 1 15,55 A28,28 0 0 1 40,30 Z'
 
 function ThoughtBubble({ text, emoji, tail }: { text: string; emoji: string; tail: Tail }) {
-  const right = tail.includes('r')
-  const up = tail.startsWith('t')
-  // Positions measured from the corner of the trail box that touches the cloud.
-  const place = (x: number, y: number, size: number): CSSProperties => ({
-    width: size, height: size,
-    [right ? 'left' : 'right']: x - size / 2,
-    [up ? 'bottom' : 'top']: y - size / 2,
-  })
-  const areas = { tr: '". trail" "cloud ."', tl: '"trail ." ". cloud"', br: '"cloud ." ". trail"', bl: '". cloud" "trail ."' }[tail]
-  return <div className="dash-bubble" style={{ gridTemplateAreas: areas }}>
-    <div className="dash-cloud" style={{ gridArea: 'cloud' }}>
+  return <div className={`dash-bubble dash-bubble--${tail}`}>
+    <div className="dash-cloud">
       <svg viewBox="2 -14 196 142" preserveAspectRatio="none" aria-hidden="true">
         <path d={CLOUD_PATH} fill="white" stroke="black" strokeWidth={3} vectorEffect="non-scaling-stroke" />
       </svg>
       <p>{text}</p>
     </div>
-    <div className={`dash-trail dash-trail--${tail}`} style={{ gridArea: 'trail' }} aria-hidden="true">
-      <span className="dash-trail-circle" style={place(24, 24, 46)} />
-      <span className="dash-trail-circle" style={place(66, 54, 24)} />
-      <span className="dash-emoji" style={place(118, 96, 84)}>{emoji}</span>
+    <div className="dash-trail" aria-hidden="true">
+      <span className="dash-trail-circle dash-trail-circle--big" />
+      <span className="dash-trail-circle dash-trail-circle--small" />
+      <span className="dash-emoji">{emoji}</span>
     </div>
   </div>
 }
@@ -278,45 +271,44 @@ function ChartCard({ title, children }: { title: string; children: ReactNode }) 
 /*  Story sections                                                    */
 /* ------------------------------------------------------------------ */
 
-type Bubble = { text: string; emoji: string; tail: Tail; area: CSSProperties }
+// Grid positions of bubbles / chart / photo are defined per slide in AIDashboardPage.css
+// (.dash-slide--<id> .dash-item--bubble-<n>, .dash-item--chart, .dash-item--photo)
+type Bubble = { text: string; emoji: string; tail: Tail }
 type Slide = {
   id: string
   bubbles: Bubble[]
-  chart: { title: string; node: ReactNode; area: CSSProperties }
-  image?: { src: string; alt: string; area: CSSProperties }
+  chart: { title: string; node: ReactNode }
+  image?: { src: string; alt: string }
 }
-
-const at = (col: string, row: string, extra: CSSProperties = {}): CSSProperties => ({ gridColumn: col, gridRow: row, ...extra })
 
 const SLIDES: Slide[] = [
   {
     id: 'revenue',
     bubbles: [
-      { text: "Some months we are very busy, other months almost nobody buys. I never know what's coming.", emoji: '😡', tail: 'tr', area: at('1 / 5', '1') },
-      { text: "Let's look at the dashboard and compare the years.", emoji: '🤔', tail: 'tr', area: at('5 / 9', '1', { alignSelf: 'center' }) },
-      { text: 'September is our biggest month every year and we grow every year. Now we can plan the whole year ahead!', emoji: '😄', tail: 'br', area: at('9 / 13', '1 / 3', { alignSelf: 'end' }) },
+      { text: "Some months we are very busy, other months almost nobody buys. I never know what's coming.", emoji: '😡', tail: 'tr' },
+      { text: "Let's look at the dashboard and compare the years.", emoji: '🤔', tail: 'tr' },
+      { text: 'September is our biggest month every year and we grow every year. Now we can plan the whole year ahead!', emoji: '😄', tail: 'br' },
     ],
-    chart: { title: 'Monthly revenue: history + 12-month forecast (R)', node: <RevenueChart />, area: at('1 / 9', '2') },
+    chart: { title: 'Monthly revenue: history + 12-month forecast (R)', node: <RevenueChart /> },
   },
   {
     id: 'dresses',
     bubbles: [
-      { text: 'Why does nobody buy my dresses this month?', emoji: '😡', tail: 'tr', area: at('1 / 5', '1') },
-      { text: "Let's see at the dashboard why this happened", emoji: '🤔', tail: 'tr', area: at('9 / 13', '1') },
-      { text: "Dresses sell in September (Heritage Month). I'll prepare for that.", emoji: '😄', tail: 'tr', area: at('9 / 13', '2', { alignSelf: 'center' }) },
+      { text: 'Why does nobody buy my dresses this month?', emoji: '😡', tail: 'tr' },
+      { text: "Let's see at the dashboard why this happened", emoji: '🤔', tail: 'tr' },
+      { text: "Dresses sell in September (Heritage Month). I'll prepare for that.", emoji: '😄', tail: 'tr' },
     ],
-    image: { src: '/dashboard/dresses.jpg', alt: 'Colourful traditional dresses on a rail', area: at('5 / 9', '1') },
+    image: { src: "http://192.168.98.230:8000/api/products/19/image", alt: 'Colourful traditional dress' },
     chart: {
       title: 'Traditional Dress: sales per month (2025–2026)',
       node: <BarChart categories={MONTHS} series={[{ name: 'Traditional Dress', color: '#8b5a4a', values: DRESS_SALES }]} yFormat={fmtRandAxis} tooltipFormat={fmtRand} yLabel="Rand" xLabel="Month" legend={false} />,
-      area: at('1 / 9', '2'),
     },
   },
   {
     id: 'labour',
     bubbles: [
-      { text: 'September is way too much work for us. When should we start?', emoji: '🤔', tail: 'br', area: at('1 / 6', '1') },
-      { text: 'Ahh, here I can see that I should already start in April with working, because I have time there', emoji: '😄', tail: 'tr', area: at('7 / 13', '1', { alignSelf: 'end' }) },
+      { text: 'September is way too much work for us. When should we start?', emoji: '🤔', tail: 'br' },
+      { text: 'Ahh, here I can see that I should already start in April with working, because I have time there', emoji: '😄', tail: 'tr' },
     ],
     chart: {
       title: 'September needs twice the work we can do, so we start working ahead in April',
@@ -328,14 +320,13 @@ const SLIDES: Slide[] = [
         tooltipFormat={(v) => `${fmtNumber(v)} hours`}
         yLabel="Working hours"
       />,
-      area: at('1 / 12', '2'),
     },
   },
   {
     id: 'discount',
     bubbles: [
-      { text: 'Maybe I can make more profit with a 10% discount in April!!!', emoji: '🤩', tail: 'br', area: at('1 / 6', '1') },
-      { text: "Discount makes more sales, but less money. Especially for already cheap items. We can't do it.", emoji: '😕', tail: 'tr', area: at('7 / 13', '1', { alignSelf: 'end' }) },
+      { text: 'Maybe I can make more profit with a 10% discount in April!!!', emoji: '🤩', tail: 'br' },
+      { text: "Discount makes more sales, but less money. Especially for already cheap items. We can't do it.", emoji: '😕', tail: 'tr' },
     ],
     chart: {
       title: '10% discount in April: more sales, but less profit',
@@ -347,23 +338,22 @@ const SLIDES: Slide[] = [
         yLabel="Rand"
         xLabel="Scenario"
       />,
-      area: at('3 / 12', '2'),
     },
   },
   {
     id: 'beadwork',
     bubbles: [
-      { text: 'At the Youth Day market my table with beadwork was empty by lunchtime!', emoji: '😡', tail: 'br', area: at('2 / 7', '1') },
-      { text: 'Now I know, that for event days I bring extra beadwork. Dolls and bracelets are what visitors grab.', emoji: '😄', tail: 'bl', area: at('4 / 11', '3', { justifySelf: 'center' }) },
+      { text: 'At the Youth Day market my table with beadwork was empty by lunchtime!', emoji: '😡', tail: 'r' },
+      { text: 'Now I know, that for event days I bring extra beadwork. Dolls and bracelets are what visitors grab.', emoji: '😄', tail: 'l' },
     ],
-    chart: { title: 'On market & holiday days, more than half of what people buy is beadwork', node: <ProductShareChart />, area: at('1 / 13', '2') },
+    chart: { title: 'On market & holiday days, more than half of what people buy is beadwork', node: <ProductShareChart /> },
   },
   {
     id: 'heritage-package',
     bubbles: [
-      { text: 'September is our best month. How can we sell even more to the people who come?', emoji: '🤔', tail: 'br', area: at('1 / 7', '1') },
-      { text: 'What if we sell a Heritage Month package: a dress accessory, beadwork and a souvenir, everything you need to celebrate?', emoji: '🤩', tail: 'br', area: at('7 / 13', '1') },
-      { text: 'Customers save a little, we earn more per sale. If just 1 in 10 customers buys one, we make up to R47k extra!', emoji: '😄', tail: 'br', area: at('9 / 13', '2') },
+      { text: 'September is our best month. How can we sell even more to the people who come?', emoji: '🤔', tail: 'br' },
+      { text: 'What if we sell a Heritage Month package: a dress accessory, beadwork and a souvenir, everything you need to celebrate?', emoji: '🤩', tail: 'br' },
+      { text: 'Customers save a little, we earn more per sale. If just 1 in 10 customers buys one, we make up to R47k extra!', emoji: '😄', tail: 'br' },
     ],
     chart: {
       title: 'Heritage Month package: extra profit in September',
@@ -376,7 +366,6 @@ const SLIDES: Slide[] = [
         yLabel="Extra profit (R)"
         xLabel="How many September customers buy a package"
       />,
-      area: at('1 / 9', '2'),
     },
   },
 ]
@@ -399,10 +388,32 @@ export function AIDashboardPage() {
     return () => observer.disconnect()
   }, [])
 
-  const goTo = (index: number) => sectionRefs.current[index]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const activeRef = useRef(0)
+  useEffect(() => { activeRef.current = active }, [active])
+
+  const goTo = (index: number, behavior: ScrollBehavior = 'smooth') => {
+    const target = Math.max(0, Math.min(SLIDES.length - 1, index))
+    activeRef.current = target
+    sectionRefs.current[target]?.scrollIntoView({ behavior, block: 'start' })
+  }
+
+  // Works without a scroll wheel / touch scrolling: arrow keys and Page Up/Down switch slides,
+  // and after a resize or rotation the current slide is snapped back to fill the screen.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); goTo(activeRef.current + 1) }
+      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); goTo(activeRef.current - 1) }
+    }
+    const onResize = () => goTo(activeRef.current, 'auto')
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
 
   return <div className="dash-page">
-    <style>{DASHBOARD_CSS}</style>
     <a className="dash-back" href="/">← Back to shop</a>
 
     <nav className="dash-dots" aria-label="Dashboard sections">
@@ -411,11 +422,11 @@ export function AIDashboardPage() {
 
     {SLIDES.map((slide, i) => {
       const isLast = i === SLIDES.length - 1
-      return <section key={slide.id} id={`dashboard-${slide.id}`} data-index={i} ref={(el) => { sectionRefs.current[i] = el }} className="dash-slide">
+      return <section key={slide.id} id={`dashboard-${slide.id}`} data-index={i} ref={(el) => { sectionRefs.current[i] = el }} className={`dash-slide dash-slide--${slide.id}`}>
         <div className="dash-grid">
-          {slide.bubbles.map((b) => <div key={b.text} className="dash-item" style={b.area}><ThoughtBubble text={b.text} emoji={b.emoji} tail={b.tail} /></div>)}
-          {slide.image && <div className="dash-item dash-photo" style={slide.image.area}><img src={slide.image.src} alt={slide.image.alt} /></div>}
-          <div className="dash-item" style={slide.chart.area}><ChartCard title={slide.chart.title}>{slide.chart.node}</ChartCard></div>
+          {slide.bubbles.map((b, n) => <div key={b.text} className={`dash-item dash-item--bubble-${n + 1}`}><ThoughtBubble text={b.text} emoji={b.emoji} tail={b.tail} /></div>)}
+          {slide.image && <div className="dash-item dash-item--photo dash-photo"><img src={slide.image.src} alt={slide.image.alt} /></div>}
+          <div className="dash-item dash-item--chart"><ChartCard title={slide.chart.title}>{slide.chart.node}</ChartCard></div>
           <div className="dash-footer">
             <span className="dash-count">{i + 1} / {SLIDES.length}</span>
             <button type="button" className="dash-next" onClick={() => goTo(isLast ? 0 : i + 1)}>
@@ -429,54 +440,3 @@ export function AIDashboardPage() {
 }
 
 export default AIDashboardPage
-
-/* ------------------------------------------------------------------ */
-/*  Styles (kept in this file on purpose – no other files touched)    */
-/* ------------------------------------------------------------------ */
-
-const DASHBOARD_CSS = `
-.dash-page{background:var(--cream-light,#faf7ef);color:var(--ink,#20362d);font-family:'Quicksand',sans-serif;position:relative}
-.dash-back{position:absolute;top:1.25rem;left:clamp(1rem,4vw,3rem);z-index:2;color:var(--forest-mid,#2f6b45);font-weight:600;text-decoration:none}
-.dash-back:hover{text-decoration:underline}
-.dash-dots{position:fixed;right:1.1rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.7rem;z-index:5}
-.dash-dots button{width:12px;height:12px;border-radius:50%;border:2px solid var(--forest-mid,#2f6b45);background:transparent;padding:0;cursor:pointer;transition:transform .2s,background .2s}
-.dash-dots button:hover{transform:scale(1.25)}
-.dash-dots button.is-active{background:var(--forest-mid,#2f6b45)}
-.dash-slide{min-height:100vh;display:flex;align-items:center;padding:4rem clamp(1rem,4vw,3.5rem) 2.5rem;scroll-margin-top:0}
-.dash-slide+.dash-slide{border-top:1px solid var(--cream-warm,#f0ebdd)}
-.dash-grid{width:min(1400px,100%);margin:auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:1.5rem;row-gap:2rem;align-items:start}
-.dash-item{min-width:0}
-.dash-bubble{display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;max-width:100%}
-.dash-cloud{position:relative;max-width:360px;min-width:220px;padding:2.6rem 2.8rem;text-align:center;filter:drop-shadow(0 6px 10px rgba(24,53,42,.06))}
-.dash-cloud svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dash-cloud p{position:relative;margin:0;font-size:clamp(1rem,1.35vw,1.3rem);line-height:1.35;font-weight:500;color:#111}
-.dash-trail{position:relative;width:150px;height:135px;flex:none}
-.dash-trail--tr{margin:0 0 -1.6rem -3.2rem}
-.dash-trail--tl{margin:0 -3.2rem -1.6rem 0}
-.dash-trail--br{margin:-1.6rem 0 0 -3.2rem}
-.dash-trail--bl{margin:-1.6rem -3.2rem 0 0}
-.dash-trail-circle{position:absolute;border:3px solid #000;border-radius:50%;background:white}
-.dash-emoji{position:absolute;display:grid;place-items:center;font-size:68px;line-height:1;animation:dash-float 4s ease-in-out infinite}
-@keyframes dash-float{50%{transform:translateY(-6px)}}
-.dash-photo img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:32px;display:block;background:var(--cream-warm,#f0ebdd)}
-.dash-card{margin:0;background:white;border:4px solid var(--forest-mid,#2f6b45);border-radius:32px;padding:1.2rem 1.4rem 1rem;box-shadow:0 14px 30px rgba(24,53,42,.07)}
-.dash-card figcaption{text-align:center;font-weight:600;font-size:clamp(.95rem,1.2vw,1.1rem);color:#111;margin-bottom:.4rem}
-.dash-svg{width:100%;height:auto;display:block;overflow:visible;font-family:'Quicksand',sans-serif}
-.dash-bar rect,.dash-dot{transition:opacity .15s}
-.dash-bar:hover rect,.dash-dot:hover{opacity:.75}
-.dash-footer{grid-column:1 / -1;display:flex;justify-content:flex-end;align-items:center;gap:1.2rem}
-.dash-count{color:#68796d;font-size:.9rem;font-weight:600}
-.dash-next{border:0;background:var(--forest-mid,#2f6b45);color:white;font:600 1.45rem 'Quicksand',sans-serif;padding:.7rem 1.6rem;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:.9rem;transition:transform .2s,background .2s}
-.dash-next:hover{transform:translateY(-2px);background:var(--forest-dark,#18352a)}
-.dash-next:focus-visible,.dash-dots button:focus-visible{outline:3px solid var(--gold-accent,#f4c95d);outline-offset:3px}
-@media (max-width:900px){
-  .dash-grid{grid-template-columns:1fr;row-gap:1.5rem}
-  .dash-item{grid-column:1 / -1 !important;grid-row:auto !important;justify-self:center !important;align-self:auto !important;width:100%}
-  .dash-item:has(.dash-bubble){display:flex;justify-content:center}
-  .dash-trail{transform:scale(.8)}
-  .dash-dots{right:.4rem}
-  .dash-next{font-size:1.15rem}
-  .dash-card{padding:.8rem .6rem;border-radius:22px}
-}
-@media (prefers-reduced-motion:reduce){.dash-emoji{animation:none}}
-`
