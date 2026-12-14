@@ -86,3 +86,30 @@
     padding: 1rem 1.5rem;
   }
 }
+
+.footer-sell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid #eab308; /* Gelber Rahmen */
+  border-radius: 0.375rem;
+  background-color: transparent;
+  color: #eab308;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.footer-sell-btn:hover {
+  background-color: #eab308;
+  color: #111827;
+}
+
+.footer-sell-btn:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
