@@ -218,7 +218,7 @@ function ShopHome() {
         </section>
       </>}
       {view === 'cart' && <section className="flow-section">
-        <button className="text-back" onClick={returnToProducts}>? Continue shopping</button>
+        <button className="text-back" onClick={returnToProducts}>← Continue shopping</button>
         <span className="eyebrow">YOUR SELECTION</span><h1>Your shopping cart</h1>
         {cart.length === 0 ? <div className="empty-state"><p>Your shopping cart is empty.</p><button className="primary-action" onClick={returnToProducts}>Explore products</button></div> : <div className="cart-layout">
           <div className="cart-lines">
