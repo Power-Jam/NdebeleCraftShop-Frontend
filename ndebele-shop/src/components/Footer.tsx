@@ -81,7 +81,7 @@ export function Footer({
       </div>
 
       <div className="footer-bottom">
-        <span>Â© {currentYear} SA Webshop. All rights reserved.</span>
+        <span>© {currentYear} SA Webshop. All rights reserved.</span>
       </div>
     </footer>
   )
