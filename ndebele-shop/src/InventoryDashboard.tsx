@@ -91,7 +91,7 @@ function normalizeProduct(value: unknown): InventoryProduct | undefined {
     id: String(id),
     name: String(name),
     sku: String(field(record, 'sku', 'SKU') ?? id),
-    price: String(field(record, 'price') ?? 'â€”'),
+    price: String(field(record, 'price') ?? '-'),
     stock,
     reorderThreshold: numberValue(field(record, 'reorderThreshold', 'reorder_threshold')),
     image: resolveImageUrl(imagePath, String(id)),
