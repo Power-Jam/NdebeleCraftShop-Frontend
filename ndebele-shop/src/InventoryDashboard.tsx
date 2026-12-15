@@ -165,7 +165,7 @@ function ProductTable({ title, products, searchQuery, loading, authenticated }: 
             <td className={product.stock === 'MTO' ? '' : product.stock < product.reorderThreshold ? 'stock-low' : 'stock-good'}>{product.stock}</td>
             <td>{product.reorderThreshold === 0 ? 'N/A' : product.reorderThreshold}</td>
           </tr>)}
-          {loading && <tr><td colSpan={6}>Loading inventoryâ€¦</td></tr>}
+          {loading && <tr><td colSpan={6}>Loading inventory...</td></tr>}
           {authenticated && !loading && shownProducts.length === 0 && <tr><td colSpan={6}>No products found.</td></tr>}
           {!authenticated && <tr><td colSpan={6}>Sign in to load inventory.</td></tr>}
           </tbody>
