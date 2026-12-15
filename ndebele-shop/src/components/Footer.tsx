@@ -29,7 +29,7 @@ export function Footer({
     <footer className="site-footer">
       <div className="footer-inner">
         <div className="footer-brand-col">
-          <h2 className="footer-brand">SA Webshop</h2>
+          <h2 className="footer-brand">Ndebele Craft Shop</h2>
           <p className="footer-description">
             Authentic handicrafts, traditional clothing, beadwork, and textiles from South Africa.
           </p>
@@ -81,7 +81,7 @@ export function Footer({
       </div>
 
       <div className="footer-bottom">
-        <span>© {currentYear} SA Webshop. All rights reserved.</span>
+        <span>© {currentYear} Ndebele Craft Shop. All rights reserved.</span>
       </div>
     </footer>
   )
