@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Navbar, type Category } from './components/Navbar'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navbar } from './components/Navbar'
+import type { Category } from './types/category'
 import { ADMIN_AUTH_KEY, API_BASE_URL } from './api'
 import './App.css'
 
@@ -90,7 +91,7 @@ function normalizeProduct(value: unknown): InventoryProduct | undefined {
     id: String(id),
     name: String(name),
     sku: String(field(record, 'sku', 'SKU') ?? id),
-    price: String(field(record, 'price') ?? '—'),
+    price: String(field(record, 'price') ?? '-'),
     stock,
     reorderThreshold: numberValue(field(record, 'reorderThreshold', 'reorder_threshold')),
     image: resolveImageUrl(imagePath, String(id)),
@@ -164,7 +165,7 @@ function ProductTable({ title, products, searchQuery, loading, authenticated }: 
             <td className={product.stock === 'MTO' ? '' : product.stock < product.reorderThreshold ? 'stock-low' : 'stock-good'}>{product.stock}</td>
             <td>{product.reorderThreshold === 0 ? 'N/A' : product.reorderThreshold}</td>
           </tr>)}
-          {loading && <tr><td colSpan={6}>Loading inventory…</td></tr>}
+          {loading && <tr><td colSpan={6}>Loading inventory...</td></tr>}
           {authenticated && !loading && shownProducts.length === 0 && <tr><td colSpan={6}>No products found.</td></tr>}
           {!authenticated && <tr><td colSpan={6}>Sign in to load inventory.</td></tr>}
           </tbody>
@@ -217,7 +218,7 @@ function OrderTable({ title, orders, loading, authenticated, updatingOrderId, on
             ) : order.status}</td>
             <td>{order.amount}</td>
           </tr>)}
-          {loading && <tr><td colSpan={6}>Loading orders…</td></tr>}
+          {loading && <tr><td colSpan={6}>Loading orders...</td></tr>}
           {authenticated && !loading && orders.length === 0 && <tr><td colSpan={6}>No orders found.</td></tr>}
           {!authenticated && <tr><td colSpan={6}>Sign in to load orders.</td></tr>}
           </tbody>
@@ -342,7 +343,8 @@ function InventoryDashboard({ authorization }: { authorization: string }) {
   return (
     <div className="page inventory-page">
       <Navbar
-        searchQuery={searchQuery}
+        
+        categories={[]}searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
@@ -419,3 +421,5 @@ function InventoryDashboard({ authorization }: { authorization: string }) {
 }
 
 export default InventoryDashboard
+
+
