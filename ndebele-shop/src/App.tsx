@@ -1,3 +1,22 @@
+﻿import { useEffect, useMemo, useState } from 'react'
+import { Navbar, type Category } from './components/Navbar'
+import { Footer } from './components/Footer'
+import InventoryDashboard from './InventoryDashboard'
+import InventoryLoginPage from './InventoryLoginPage'
+import { ADMIN_AUTH_KEY, API_BASE_URL } from './api'
+import './App.css'
+
+interface Product {
+  id: number
+  name: string
+  price: string
+  image: string
+  stock: number
+  reorderThreshold: number
+  category: string
+  maker: string
+  description: string
+}
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Navbar } from './components/Navbar'
 import type { Category } from './types/category'
@@ -12,7 +31,7 @@ export type { Product } from './types/product'
 type CartLine = { product: Product; quantity: number }
 const SOUTH_AFRICAN_PROVINCES = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'] as const
 
-function App() {
+function ShopHome() {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [categoriesError, setCategoriesError] = useState('')
@@ -213,6 +232,31 @@ function App() {
             <div className="product-card-meta"><div><span className="product-category">{product.category}</span><h3 className="product-name">{product.name}</h3></div><strong className="product-price">{formatPrice(product.price)}</strong></div><span className="maker-label">Handmade by {product.maker}</span>
           </article>)}</div>}
         </section>
+      </main>
+
+      <Footer onSelectCategory={handleFooterCategorySelect} />
+      <a className="inventory-entry-link" href="/inventory/login">Inventory dashboard</a>
+    </div>
+  )
+}
+
+function InventoryRoute() {
+  const authorization = sessionStorage.getItem(ADMIN_AUTH_KEY)
+
+  useEffect(() => {
+    if (!authorization) window.location.replace('/inventory/login')
+  }, [authorization])
+
+  return authorization ? <InventoryDashboard authorization={authorization} /> : <main className="inventory-route-loading">Redirecting to sign in…</main>
+}
+
+function App() {
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/inventory/login') return <InventoryLoginPage />
+  if (path === '/inventory') return <InventoryRoute />
+  return <ShopHome />
+}
+
       </>}
       {view === 'cart' && <section className="flow-section">
         <button className="text-back" onClick={returnToProducts}>← Continue shopping</button>
