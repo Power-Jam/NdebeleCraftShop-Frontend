@@ -1,19 +1,10 @@
 // src/components/Navbar.tsx
 import React from 'react'
+import type { Category } from '../types/category'
 import './Navbar.css'
 
-export const CATEGORIES = [
-  'Traditional Dress',
-  'Beadwork',
-  'Painted Art & Decor',
-  'Textiles',
-  'Souvenirs',
-  'Services',
-] as const
-
-export type Category = (typeof CATEGORIES)[number]
-
 interface NavbarProps {
+  categories: Category[]
   searchQuery: string
   onSearchChange: (value: string) => void
   onSearchSubmit?: (e: React.FormEvent) => void
@@ -26,6 +17,7 @@ interface NavbarProps {
 }
 
 export function Navbar({
+  categories,
   searchQuery,
   onSearchChange,
   onSearchSubmit,
@@ -77,7 +69,7 @@ export function Navbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder=""
-            aria-label="Produkte suchen"
+            aria-label="Search products"
           />
         </form>
 
@@ -106,9 +98,9 @@ export function Navbar({
         {rightContent}
       </header>
 
-      <nav className="category-nav" aria-label="Kategorien">
+      <nav className="category-nav" aria-label="Categories">
         <ul>
-          {CATEGORIES.map((category) => {
+          {categories.map((category) => {
             const isActive = activeCategory === category
             return (
               <li key={category}>

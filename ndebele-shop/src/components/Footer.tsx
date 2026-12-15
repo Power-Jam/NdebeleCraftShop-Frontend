@@ -1,13 +1,29 @@
 // src/components/Footer.tsx
 import './Footer.css'
-import { CATEGORIES, type Category } from './Navbar'
+import type { Category } from '../types/category'
 
 interface FooterProps {
-  onSelectCategory?: (category: Category) => void
+  categories: Category[]
+  onSelectCategory: (category: Category) => void
+  onSellClick?: () => void
 }
 
-export function Footer({ onSelectCategory }: FooterProps) {
+// URL of the AI dashboard page (routed in App.tsx)
+const AI_Dashboard_Page = '/dashboard'
+
+export function Footer({
+  categories,
+  onSelectCategory,
+  onSellClick,
+}: FooterProps) {
   const currentYear = new Date().getFullYear()
+
+  const handleSellClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (onSellClick) {
+      event.preventDefault()
+      onSellClick()
+    }
+  }
 
   return (
     <footer className="site-footer">
@@ -17,24 +33,28 @@ export function Footer({ onSelectCategory }: FooterProps) {
           <p className="footer-description">
             Authentic handicrafts, traditional clothing, beadwork, and textiles from South Africa.
           </p>
+          <a
+            href={AI_Dashboard_Page}
+            className="footer-sell-btn"
+            onClick={handleSellClick}
+            aria-label="Selling Forecast"
+          >
+            Selling Forecast
+          </a>
         </div>
 
         <div className="footer-col">
           <h3 className="footer-heading">Categories</h3>
           <ul className="footer-links">
-            {CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <li key={category}>
-                {onSelectCategory ? (
-                  <button
-                    type="button"
-                    className="footer-link-btn"
-                    onClick={() => onSelectCategory(category)}
-                  >
-                    {category}
-                  </button>
-                ) : (
-                  <a href="#products-heading">{category}</a>
-                )}
+                <button
+                  type="button"
+                  className="footer-link-btn"
+                  onClick={() => onSelectCategory(category)}
+                >
+                  {category}
+                </button>
               </li>
             ))}
           </ul>
