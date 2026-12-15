@@ -22,6 +22,7 @@ interface NavbarProps {
   cartCount?: number
   onCartClick?: () => void
   onBrandClick?: () => void
+  rightContent?: React.ReactNode
 }
 
 export function Navbar({
@@ -33,6 +34,7 @@ export function Navbar({
   cartCount = 0,
   onCartClick,
   onBrandClick,
+  rightContent,
 }: NavbarProps) {
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -101,6 +103,7 @@ export function Navbar({
           </svg>
           {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
         </button>
+        {rightContent}
       </header>
 
       <nav className="category-nav" aria-label="Kategorien">

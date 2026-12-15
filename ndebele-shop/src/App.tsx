@@ -2,9 +2,9 @@
 import { Navbar, type Category } from './components/Navbar'
 import { Footer } from './components/Footer'
 import InventoryDashboard from './InventoryDashboard'
+import InventoryLoginPage from './InventoryLoginPage'
+import { ADMIN_AUTH_KEY, API_BASE_URL } from './api'
 import './App.css'
-
-const API_BASE_URL = 'http://192.168.98.230:8000/api'
 
 interface Product {
   id: number
@@ -139,15 +139,26 @@ function ShopHome() {
       </main>
 
       <Footer onSelectCategory={handleFooterCategorySelect} />
-      <a className="inventory-entry-link" href="/inventory">Inventory dashboard</a>
+      <a className="inventory-entry-link" href="/inventory/login">Inventory dashboard</a>
     </div>
   )
 }
 
+function InventoryRoute() {
+  const authorization = sessionStorage.getItem(ADMIN_AUTH_KEY)
+
+  useEffect(() => {
+    if (!authorization) window.location.replace('/inventory/login')
+  }, [authorization])
+
+  return authorization ? <InventoryDashboard authorization={authorization} /> : <main className="inventory-route-loading">Redirecting to sign in…</main>
+}
+
 function App() {
-  return window.location.pathname.replace(/\/$/, '') === '/inventory'
-    ? <InventoryDashboard />
-    : <ShopHome />
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/inventory/login') return <InventoryLoginPage />
+  if (path === '/inventory') return <InventoryRoute />
+  return <ShopHome />
 }
 
 export default App
