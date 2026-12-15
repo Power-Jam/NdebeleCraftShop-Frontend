@@ -204,7 +204,7 @@ function ShopHome() {
       {view === 'shop' && <>
         {!searchQuery.trim() && !activeCategory && <section className="hero">
           <img src="/hero-banner.jpg" alt="Traditional art and crafts from South Africa" className="hero-image" />
-          <div className="hero-copy"><span className="eyebrow">HANDMADE IN SOUTH AFRICA</span><h1>Stories made by hand.</h1><p>Discover handmade art, textiles, and jewellery directly from local makers.</p><button className="hero-cta" onClick={() => document.getElementById('products-heading')?.scrollIntoView({ behavior: 'smooth' })}>Explore the collection <span>&#8594;</span></button></div>
+          <div className="hero-copy"><span className="eyebrow">HANDMADE IN SOUTH AFRICA</span><h1>Stories made by hand.</h1><p>Discover handmade art, textiles, and jewellery directly from local makers.</p><button className="hero-cta" onClick={() => document.getElementById('products-heading')?.scrollIntoView({ behavior: 'smooth' })}>Explore the collection <span>→</span></button></div>
         </section>}
         <section className="products-section" aria-labelledby="products-heading">
           <div className="section-heading"><div><span className="eyebrow">OUR COLLECTION</span><h2 id="products-heading" className="products-title">{activeCategory ?? (searchQuery ? 'Search results' : 'One-of-a-kind finds')}</h2></div><span className="result-count">{filteredProducts.length} products</span></div>
