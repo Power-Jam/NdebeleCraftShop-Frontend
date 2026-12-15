@@ -44,7 +44,7 @@ export function Navbar({
     <div className="navbar-wrapper">
       <header className="top-bar">
         <a href="#top" className="brand" onClick={handleBrand}>
-          SA Webshop
+          Ndebele Craft Shop
         </a>
 
         <form className="search-box" onSubmit={handleFormSubmit} role="search">

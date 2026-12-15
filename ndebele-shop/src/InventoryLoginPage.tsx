@@ -36,7 +36,7 @@ function InventoryLoginPage() {
     <main className="inventory-login-page">
       <section className="inventory-login-card" aria-labelledby="inventory-login-title">
         <a className="inventory-login-back" href="/">Back to shop</a>
-        <p className="inventory-login-eyebrow">SA Webshop</p>
+        <p className="inventory-login-eyebrow">Ndebele Craft Shop</p>
         <h1 id="inventory-login-title">Inventory dashboard</h1>
         <p className="inventory-login-description">Sign in with your administrator account to view and manage inventory and orders.</p>
         <form onSubmit={handleSubmit}>
