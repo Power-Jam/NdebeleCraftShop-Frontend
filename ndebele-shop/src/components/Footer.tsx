@@ -1,4 +1,4 @@
-// src/components/Footer.tsx
+﻿// src/components/Footer.tsx
 import './Footer.css'
 import type { Category } from '../types/category'
 
@@ -41,6 +41,7 @@ export function Footer({
           >
             Selling Forecast
           </a>
+          <a href="/inventory/login" className="footer-sell-btn inventory-entry-link">Inventory dashboard</a>
         </div>
 
         <div className="footer-col">
@@ -80,8 +81,9 @@ export function Footer({
       </div>
 
       <div className="footer-bottom">
-        <span>© {currentYear} SA Webshop. All rights reserved.</span>
+        <span>Â© {currentYear} SA Webshop. All rights reserved.</span>
       </div>
     </footer>
   )
 }
+

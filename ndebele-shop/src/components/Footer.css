@@ -113,3 +113,5 @@
   outline: 2px solid #fde047;
   outline-offset: 2px;
 }
+
+.inventory-entry-link { display: flex; width: max-content; margin-top: 0.75rem; }
