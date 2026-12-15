@@ -218,7 +218,7 @@ function OrderTable({ title, orders, loading, authenticated, updatingOrderId, on
             ) : order.status}</td>
             <td>{order.amount}</td>
           </tr>)}
-          {loading && <tr><td colSpan={6}>Loading ordersâ€¦</td></tr>}
+          {loading && <tr><td colSpan={6}>Loading orders...</td></tr>}
           {authenticated && !loading && orders.length === 0 && <tr><td colSpan={6}>No orders found.</td></tr>}
           {!authenticated && <tr><td colSpan={6}>Sign in to load orders.</td></tr>}
           </tbody>
